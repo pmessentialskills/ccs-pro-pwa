@@ -361,14 +361,30 @@ body{background:var(--bg);color:var(--t1)}
 
 /* ─── TABLET ────────────────────────────────────────────────── */
 @media(min-width:768px){
-  #screens{display:grid;grid-template-columns:1fr 1fr}
-  .screen{position:relative;overflow-y:auto;opacity:1;pointer-events:all;transform:none}
-  .screen.active{opacity:1;transform:none}
-  #tabbar,.tab-pip{display:none}
-  #screen-dashboard{display:block}
-  #screen-lectures{display:block;border-left:1px solid var(--border)}
-  #screen-settings{display:none}
+  #app{max-width:760px;margin:0 auto;border-left:1px solid var(--border);border-right:1px solid var(--border)}
 }
+
+/* ─── CONTROL (v2) ───────────────────────────────────────────── */
+.ctl-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--card-shadow,none)}
+.ctl-h{font-size:13px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ctl-sub{font-size:12px;color:var(--t2);line-height:1.45}
+.ctl-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn2{padding:9px 14px;border-radius:10px;font-size:13px;font-weight:700;background:var(--card2);border:1px solid var(--border);color:var(--t1)}
+.btn2.pri{background:var(--grad);border:none;color:#fff}
+.btn2.red{background:var(--red);border:none;color:#fff}
+.btn2:disabled{opacity:.45}
+.ctl-card select,.ctl-card textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--t1);border-radius:8px;padding:10px;font-size:13px;font-family:inherit}
+.ctl-card textarea{min-height:150px;margin-top:6px}
+.ctl-chk{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--border)}
+.ctl-chk input{width:18px;height:18px;accent-color:var(--acc)}
+.ctl-log{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--t2);max-height:220px;overflow:auto;white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:8px;margin-top:8px}
+.ctl-ans{margin-top:8px;font-size:12px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--border)}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.pill.g{background:rgba(34,197,94,.15);color:var(--green)} .pill.y{background:rgba(234,179,8,.15);color:var(--yellow)} .pill.r{background:rgba(239,68,68,.15);color:var(--red)} .pill.n{background:var(--card2);color:var(--t2)}
+.items-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.item-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.item-k{font-size:11px;color:var(--t3);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.item-v{font-size:15px;font-weight:700;margin-top:4px}
 
 /* ─── EMPTY STATE ───────────────────────────────────────────── */
 .empty-state{text-align:center;padding:48px 24px;color:var(--t3)}
@@ -492,6 +508,9 @@ body{background:var(--bg);color:var(--t1)}
           <!-- Pipeline Stats -->
           <div class="pipeline-grid" id="pipeline-grid"></div>
 
+          <!-- Course items (v2) -->
+          <div class="items-grid" id="items-grid"></div>
+
           <!-- Section Bars -->
           <div style="margin-top:4px" id="sections-wrap"></div>
         </div>
@@ -503,11 +522,11 @@ body{background:var(--bg);color:var(--t1)}
       <div class="screen-title">Lectures</div>
       <div class="filter-bar" id="filter-bar">
         <button class="filter-chip active" data-filter="all" onclick="setFilter('all',this)">All</button>
-        <button class="filter-chip" data-filter="scripts" onclick="setFilter('scripts',this)">✍️ Scripts</button>
-        <button class="filter-chip" data-filter="slides" onclick="setFilter('slides',this)">🖼️ Slides</button>
-        <button class="filter-chip" data-filter="voice" onclick="setFilter('voice',this)">🎙️ Voice</button>
+        <button class="filter-chip" data-filter="script" onclick="setFilter('script',this)">✍️ Script</button>
+        <button class="filter-chip" data-filter="deck" onclick="setFilter('deck',this)">🖼️ Deck</button>
+        <button class="filter-chip" data-filter="vo" onclick="setFilter('vo',this)">🎙️ Voice</button>
         <button class="filter-chip" data-filter="video" onclick="setFilter('video',this)">🎬 Video</button>
-        <button class="filter-chip" data-filter="youtube" onclick="setFilter('youtube',this)">📺 YouTube</button>
+        <button class="filter-chip" data-filter="captions" onclick="setFilter('captions',this)">💬 Captions</button>
       </div>
       <div id="lectures-list">
         <div class="empty-state">
@@ -515,6 +534,12 @@ body{background:var(--bg);color:var(--t1)}
           <div class="empty-msg">Lecture data will appear here once your Gist is configured in Settings.</div>
         </div>
       </div>
+    </div>
+
+    <!-- CONTROL (v2) -->
+    <div class="screen" id="screen-control">
+      <div class="screen-title">Control</div>
+      <div id="control-wrap"></div>
     </div>
 
     <!-- SETTINGS -->
@@ -566,10 +591,32 @@ body{background:var(--bg);color:var(--t1)}
       </div>
 
       <div class="settings-section">
+        <div class="settings-label">Phone control (needed for the Control tab)</div>
+        <div class="setting-row">
+          <label>GitHub key (Gist permission only)</label>
+          <input type="password" id="gh-token-input" placeholder="Type your Gist-only GitHub key" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+        </div>
+        <div class="setting-row">
+          <label>PIN (the same PIN you saved on the PC: Course Queue page → Phone control)</label>
+          <input type="password" id="pin-input" inputmode="numeric" placeholder="4–8 digits" autocomplete="off">
+        </div>
+        <button class="setting-save-btn" onclick="saveSettings()">Save &amp; Refresh</button>
+        <div style="font-size:12px;color:var(--t3);margin-top:8px;line-height:1.5">The key and PIN stay on this phone only. Without them the app still shows progress, but the Control tab is off.</div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Full screen of the PC (anything not in Control)</div>
+        <div class="card about-card" style="text-align:left">
+          <div style="font-size:13px;line-height:1.5">Open <b>Chrome Remote Desktop</b> to see and use the whole PC screen.</div>
+          <a class="setup-btn" href="https://remotedesktop.google.com/access" target="_blank" rel="noopener" style="text-decoration:none">Open Chrome Remote Desktop →</a>
+        </div>
+      </div>
+
+      <div class="settings-section">
         <div class="settings-label">About</div>
         <div class="card about-card">
           <div class="about-name">CCS Pro</div>
-          <div class="about-ver">Course Creator Suite · v1.0</div>
+          <div class="about-ver">Course Creator Suite · v2.0</div>
           <div style="margin-top:8px;font-size:12px;color:var(--t3)">Tap ↻ in the header to fetch the latest data from your Gist.</div>
         </div>
       </div>
@@ -588,6 +635,11 @@ body{background:var(--bg);color:var(--t1)}
       <div class="tab-pip"></div>
       <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
       Lectures
+    </button>
+    <button class="tab" data-screen="control" onclick="showScreen('control',this)">
+      <div class="tab-pip"></div>
+      <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Control
     </button>
     <button class="tab" data-screen="settings" onclick="showScreen('settings',this)">
       <div class="tab-pip"></div>
@@ -664,6 +716,9 @@ function loadSettings() {
 
   var interval = localStorage.getItem('ccs-interval') || '60';
   document.getElementById('refresh-interval').value = interval;
+  document.getElementById('gh-token-input').value = localStorage.getItem('ccs-token') || '';
+  document.getElementById('pin-input').value = localStorage.getItem('ccs-pin') || '';
+  scheduleAutoRefresh(parseInt(interval));
 }
 
 function saveSettings() {
@@ -671,6 +726,8 @@ function saveSettings() {
   var interval = document.getElementById('refresh-interval').value;
   localStorage.setItem('ccs-gist', gist);
   localStorage.setItem('ccs-interval', interval);
+  localStorage.setItem('ccs-token', document.getElementById('gh-token-input').value.trim());
+  localStorage.setItem('ccs-pin', document.getElementById('pin-input').value.trim());
   scheduleAutoRefresh(parseInt(interval));
   refreshData();
   showScreen('dashboard', document.querySelector('[data-screen="dashboard"]'));
@@ -766,11 +823,9 @@ function refreshData() {
   // Add cache-bust
   var url = gist + (gist.includes('?') ? '&' : '?') + '_t=' + Date.now();
 
-  fetch(url)
-    .then(function(r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    })
+  var req = hasControl() ? gistGet().then(function(g) { return readGistFiles(g); })
+    : fetch(url).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  req
     .then(function(data) {
       applyGistData(data);
       localStorage.setItem('ccs-cached', JSON.stringify(data));
@@ -809,6 +864,7 @@ function hideSkeleton() {
 
 // ─── RENDER ─────────────────────────────────────────────────────
 function renderAll() {
+  renderControl();
   if (!_data) return;
   hideSkeleton();
   updateHeader();
@@ -844,17 +900,11 @@ function renderDashboard() {
   setText('dash-duration', d.totalDuration || '');
 
   // Pipeline
-  var pipes = [
-    {key:'scripts', icon:'✍️', label:'Scripts',  color:'#22D3EE'},
-    {key:'slides',  icon:'🖼️', label:'Slides',   color:'#A855F7'},
-    {key:'voice',   icon:'🎙️', label:'Voice',    color:'#EC4899'},
-    {key:'video',   icon:'🎬', label:'Video',    color:'#EAB308'},
-    {key:'youtube', icon:'📺', label:'YouTube',  color:'#22C55E'}
-  ];
+  var pipes = STAGES;
   var grid = document.getElementById('pipeline-grid');
   grid.innerHTML = '';
   pipes.forEach(function(p) {
-    var s = (d.stats && d.stats[p.key]) ? d.stats[p.key] : {done:0, total:0, pct:0};
+    var s = statFor(d, p.key);
     var card = document.createElement('div');
     card.className = 'pipe-card' + (s.pct === 100 ? ' glow' : '');
     card.style.setProperty('--pipe-color', p.color);
@@ -882,8 +932,9 @@ function renderDashboard() {
   var sw = document.getElementById('sections-wrap');
   sw.innerHTML = '<div style="font-size:12px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;margin:16px 0 8px">Sections</div>';
   var sections = d.sections || [];
-  var stDotKeys2 = ['script','slides','vo','video','yt'];
-  var stDotLabels2 = ['Script','Slides','Voice','Video','YT'];
+  var stDotKeys2 = STAGES.map(function(x){ return x.key; });
+  var stDotLabels2 = STAGES.map(function(x){ return x.label; });
+  renderItems(d);
   sections.forEach(function(sec) {
     var badge_bg = sec.pct === 100 ? '#22C55E' : sec.pct >= 50 ? '#A855F7' : '#52525B';
     var badge_c = '#fff';
@@ -895,7 +946,7 @@ function renderDashboard() {
         var dots = stDotKeys2.map(function(k,i) {
           var v = lec.st ? lec.st[k] : null;
           if(v === null || v === undefined) return '<div class="dot na" title="'+stDotLabels2[i]+': N/A"></div>';
-          return '<div class="dot'+(v==='done'?' done':'')+'" title="'+stDotLabels2[i]+': '+(v||'pending')+'"></div>';
+          return '<div class="dot'+(v==='done'?' done':v==='wip'?' wip':'')+'" title="'+stDotLabels2[i]+': '+(v||'pending')+'"></div>';
         }).join('');
         detailHtml +=
           '<div class="lec-row">' +
@@ -911,7 +962,7 @@ function renderDashboard() {
     div.className = 'section-card';
     div.innerHTML =
       '<div class="section-hdr" onclick="toggleSection(this)">' +
-        '<div class="section-name">'+sec.name+'</div>' +
+        '<div class="section-name">'+esc(sec.name)+(sec.rolePlay===true?' <span class="pill g">role play</span>':'')+(sec.assignments?' <span class="pill g">'+sec.assignments+' assignment'+(sec.assignments>1?'s':'')+'</span>':'')+'</div>' +
         '<div class="section-right">' +
           '<span class="section-pct-badge" style="background:'+badge_bg+';color:'+badge_c+'">'+sec.pct+'%</span>' +
           '<span class="section-chevron">▾</span>' +
@@ -946,9 +997,9 @@ function renderLectures() {
   }
 
   // Filter → lec.st key mapping
-  var FILTER_KEY = {scripts:'script', slides:'slides', voice:'vo', video:'video', youtube:'yt'};
-  var stDotKeys   = ['script','slides','vo','video','yt'];
-  var stDotLabels = ['Script','Slides','Voice','Video','YT'];
+  var FILTER_KEY = {script:'script', deck:'deck', vo:'vo', video:'video', captions:'captions'};
+  var stDotKeys   = STAGES.map(function(x){ return x.key; });
+  var stDotLabels = STAGES.map(function(x){ return x.label; });
 
   // Always show ALL lectures — group by sectionId preserving order
   var groups = {};
@@ -975,7 +1026,7 @@ function renderLectures() {
         dotsHtml = stDotKeys.map(function(k,i) {
           var v = lec.st ? lec.st[k] : null;
           if(v === null || v === undefined) return '<div class="dot na" title="'+stDotLabels[i]+': N/A"></div>';
-          return '<div class="dot'+(v==='done'?' done':'')+'" title="'+stDotLabels[i]+': '+(v||'pending')+'"></div>';
+          return '<div class="dot'+(v==='done'?' done':v==='wip'?' wip':'')+'" title="'+stDotLabels[i]+': '+(v||'pending')+'"></div>';
         }).join('');
       } else {
         // Show single dot + text for the selected stage
@@ -983,8 +1034,9 @@ function renderLectures() {
         var v = (stKey && lec.st) ? lec.st[stKey] : null;
         var isNA = (v === null || v === undefined);
         var isDone = (v === 'done');
-        var dotCls = isNA ? 'dot na' : (isDone ? 'dot done' : 'dot');
-        var statusTxt = isNA ? 'N/A' : (isDone ? 'Done' : 'Pending');
+        var isWip = (v === 'wip');
+        var dotCls = isNA ? 'dot na' : (isDone ? 'dot done' : isWip ? 'dot wip' : 'dot');
+        var statusTxt = isNA ? 'N/A' : (isDone ? 'Done' : isWip ? 'Part done' : 'Pending');
         var txtColor = isDone ? 'var(--green)' : 'var(--t3)';
         dotsHtml = '<div class="'+dotCls+'" style="width:10px;height:10px"></div>' +
                    '<span style="font-size:11px;color:'+txtColor+';margin-left:4px">'+statusTxt+'</span>';
@@ -1011,6 +1063,154 @@ function renderEmpty() {
       '<div class="setup-btn" onclick="showScreen(\'settings\',document.querySelector(\'[data-screen=settings]\'))">Open Settings →</div>' +
       '</div>';
   }
+}
+
+
+// ─── v2: STAGES, COURSE ITEMS, CONTROL ─────────────────────────
+var STAGES = [
+  {key:'script',   icon:'✍️', label:'Script',     color:'#22D3EE', v1:'scripts'},
+  {key:'deck',     icon:'🖼️', label:'Slide deck', color:'#A855F7', v1:'slides'},
+  {key:'vo',       icon:'🎙️', label:'Voice',      color:'#EC4899', v1:'voice'},
+  {key:'video',    icon:'🎬', label:'Video',      color:'#EAB308', v1:'video'},
+  {key:'captions', icon:'💬', label:'Captions',   color:'#22C55E', v1:null}
+];
+var _live = null, _results = {}, _fastTimer = null, _ask = {};
+function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function statFor(d, key) {
+  var st = d.stats || {}, s = STAGES.find(function(x){ return x.key === key; });
+  return st[key] || (s && s.v1 && st[s.v1]) || {done:0, total:0, pct:0};
+}
+function renderItems(d) {
+  var el = document.getElementById('items-grid'); if (!el) return;
+  var it = d.items; if (!it) { el.innerHTML = ''; return; }
+  function frac(x) { return x && x.total != null ? x.done + ' / ' + x.total : '—'; }
+  var h = it.health ? (it.health.left === 0 ? '<span class="pill g">Ready to upload</span>' : '<span class="pill y">' + it.health.left + ' problem(s)</span>') : '<span class="pill n">not checked</span>';
+  var cells = [
+    ['Case study', it.caseStudy ? '<span class="pill g">saved</span>' : '<span class="pill n">not yet</span>'],
+    ['Role plays', frac(it.rolePlays)], ['Quizzes', frac(it.quizzes)], ['Assignments', frac(it.assignments)],
+    ['Course Health', h], ['API cost so far', it.costUsd != null ? '$' + Number(it.costUsd).toFixed(2) : '—']
+  ];
+  el.innerHTML = cells.map(function(c){ return '<div class="item-card"><div class="item-k">' + c[0] + '</div><div class="item-v">' + c[1] + '</div></div>'; }).join('');
+}
+
+// Gist access (only when a GitHub key is set on this phone)
+function hasControl() { return !!(localStorage.getItem('ccs-token') && gistId()); }
+function gistId() { var m = (localStorage.getItem('ccs-gist') || '').match(/([0-9a-f]{20,40})/i); return m ? m[1] : ''; }
+function gistGet() {
+  return fetch('https://api.github.com/gists/' + gistId() + '?_t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('ccs-token'), 'Accept': 'application/vnd.github+json' }, cache: 'no-store' })
+    .then(function(r) { if (!r.ok) throw new Error('GitHub ' + r.status); return r.json(); });
+}
+function fileJson(g, name) {
+  var f = g.files && g.files[name]; if (!f) return Promise.resolve(null);
+  if (f.truncated && f.raw_url) return fetch(f.raw_url, { cache: 'no-store' }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  try { return Promise.resolve(JSON.parse(f.content)); } catch (e) { return Promise.resolve(null); }
+}
+function readGistFiles(g) {
+  return Promise.all([fileJson(g, 'ccs_status.json'), fileJson(g, 'ccs_live.json'), fileJson(g, 'ccs_results.json')]).then(function(a) {
+    _live = a[1]; _results = (a[2] && a[2].results) || {};
+    return a[0];
+  });
+}
+function sha256(t) {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function(b) { return Array.from(new Uint8Array(b)).map(function(x){ return x.toString(16).padStart(2, '0'); }).join(''); });
+}
+// send one command: read the current command list, add ours (signed with the PIN), write it back
+function sendCmd(action, courseId, args, label) {
+  var pin = localStorage.getItem('ccs-pin') || '';
+  if (!hasControl() || !pin) { alert('Set the GitHub key and PIN in Settings first.'); return Promise.resolve(null); }
+  var id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  var cmd = { id: id, t: new Date().toISOString(), action: action, courseId: courseId, args: args || {} };
+  return sha256('ccs-pro:' + pin).then(function(ph){ return sha256(ph + id); }).then(function(auth) {
+    cmd.auth = auth;
+    return gistGet();
+  }).then(function(g) {
+    return fileJson(g, 'ccs_commands.json');
+  }).then(function(cur) {
+    var cmds = ((cur && cur.cmds) || []).concat([cmd]).slice(-20);
+    return fetch('https://api.github.com/gists/' + gistId(), { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + localStorage.getItem('ccs-token'), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ files: { 'ccs_commands.json': { content: JSON.stringify({ cmds: cmds }, null, 1) } } }) });
+  }).then(function(r) {
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    var sent = JSON.parse(localStorage.getItem('ccs-sent') || '[]'); sent.push({ id: id, label: label || action, t: cmd.t }); localStorage.setItem('ccs-sent', JSON.stringify(sent.slice(-15)));
+    fastRefresh(); renderControl(); return id;
+  }).catch(function(e) { alert('Could not send: ' + e.message); return null; });
+}
+function fastRefresh() {   // every 6 s for 4 minutes after a command
+  if (_fastTimer) clearInterval(_fastTimer);
+  var n = 0; _fastTimer = setInterval(function() { refreshData(); if (++n >= 40) { clearInterval(_fastTimer); _fastTimer = null; } }, 6000);
+}
+function resFor(id) { return id ? _results[id] : null; }
+function resPill(r) {
+  if (!r) return '<span class="pill n">waiting for the PC (up to 20 s)</span>';
+  var c = r.status === 'done' ? 'g' : r.status === 'running' || r.status === 'received' ? 'y' : 'r';
+  return '<span class="pill ' + c + '">' + esc(r.status) + '</span> ' + esc(r.msg || '');
+}
+var JOBS = [['scripts','Scripts (+ quizzes)'],['checks','Script checks (Agents 1 + 3)'],['roleplays','Role plays'],['vo','Voice-overs'],['motion','Motion Slides (Lumen)'],['captions','Captions'],['assignments','Assignments'],['casestudy','Case study (write)'],['health','Course Health check'],['fixall','Fix everything (Agents)']];
+function courseOpts(sel) { return _allCourses.map(function(c){ return '<option value="' + esc(c.id) + '"' + (String(c.id) === String(sel) ? ' selected' : '') + '>' + esc(c.course) + '</option>'; }).join(''); }
+function renderControl() {
+  var w = document.getElementById('control-wrap'); if (!w) return;
+  var ae = document.activeElement; if (ae && w.contains(ae) && /TEXTAREA|SELECT|INPUT/.test(ae.tagName)) return;   // don't redraw while you type
+  if (!hasControl() || !localStorage.getItem('ccs-pin')) {
+    w.innerHTML = '<div class="empty-state"><div class="empty-icon">🔐</div><div class="empty-msg">To control the PC from here, add your Gist-only GitHub key and your PIN in <strong>Settings</strong>.</div><div class="setup-btn" onclick="showScreen(\'settings\',document.querySelector(\'[data-screen=settings]\'))">Open Settings →</div></div>';
+    return;
+  }
+  // keep what the user is typing while we re-render
+  var keep = {}; w.querySelectorAll('textarea,select').forEach(function(x){ if (x.id) keep[x.id] = x.value; });
+  var ticks = {}; w.querySelectorAll('.q-tick').forEach(function(x){ ticks[x.value] = x.checked; });
+  var L = _live || {}, seen = L.pcSeen ? (Date.now() - Date.parse(L.pcSeen)) / 60000 : 999, q = L.queue || {};
+  var h = '';
+  h += '<div class="ctl-card"><div class="ctl-h">🖥️ PC</div><div class="ctl-sub">' +
+    (seen < 7 ? '<span class="pill g">online</span> last seen ' + Math.round(seen) + ' min ago' : '<span class="pill r">not seen</span> ' + (L.pcSeen ? 'last seen ' + new Date(L.pcSeen).toLocaleString() : 'never — is the CCS App open?')) +
+    '<br>' + (q.running ? '<span class="pill y">Course Queue running</span>' : L.job ? '<span class="pill y">Running: ' + esc(L.job) + '</span>' : L.busy ? '<span class="pill y">' + esc(L.busy) + '</span>' : '<span class="pill n">idle</span>') + '</div>' +
+    '<div class="ctl-row"><button class="btn2" onclick="ctlSend(\'refresh\',null,{},\'Refresh progress\')">↻ Refresh progress</button>' + (q.running || L.job ? '<button class="btn2 red" onclick="ctlSend(\'queue.stop\',null,{},\'Stop\')">■ Stop</button>' : '') + '</div></div>';
+  // case studies waiting
+  (q.waiting || []).forEach(function(cw) {
+    var a = 'cs-' + cw.courseId, b = 'cf-' + cw.courseId;
+    h += '<div class="ctl-card" style="border-color:var(--acc)"><div class="ctl-h">📝 Case study waiting — ' + esc(cw.name) + '</div><div class="ctl-sub">Read it, edit if needed, then Save. The course continues after that.</div>' +
+      (cw.checks || []).map(function(x){ return '<div class="ctl-sub" style="color:var(--red)">✗ ' + esc(x) + '</div>'; }).join('') +
+      '<textarea id="' + a + '">' + esc(keep[a] != null ? keep[a] : cw.caseStudy) + '</textarea><div class="item-k" style="margin-top:8px">Case Study Facts</div><textarea id="' + b + '">' + esc(keep[b] != null ? keep[b] : cw.facts) + '</textarea>' +
+      '<div class="ctl-row"><button class="btn2 pri" onclick="ctlSaveCase(\'' + esc(cw.courseId) + '\')">Save — continue</button></div>' + (_ask['cs' + cw.courseId] ? '<div class="ctl-ans">' + resPill(resFor(_ask['cs' + cw.courseId])) + '</div>' : '') + '</div>';
+  });
+  // Course Queue
+  var qa = resFor(_ask.qEst);
+  h += '<div class="ctl-card"><div class="ctl-h">📋 Course Queue</div><div class="ctl-sub">Tick courses → Show cost → Start. One complete course at a time; existing work is never overwritten.</div>' +
+    _allCourses.map(function(c){ return '<label class="ctl-chk"><input type="checkbox" class="q-tick" value="' + esc(c.id) + '"' + (ticks[c.id] ? ' checked' : '') + ' onchange="_ask.qEst=null;renderControl()"> ' + esc(c.course) + ' <span style="margin-left:auto;color:var(--t3)">' + (c.overall || 0) + '%</span></label>'; }).join('') +
+    '<div class="ctl-row"><button class="btn2" ' + (q.running ? 'disabled' : '') + ' onclick="ctlQueueCost()">1. Show cost</button>' +
+    '<button class="btn2 pri" ' + (qa && qa.status === 'done' && !q.running ? '' : 'disabled') + ' onclick="ctlQueueStart()">2. Start' + (qa && qa.data ? ' — about $' + Number(qa.data.total).toFixed(2) : '') + '</button></div>' +
+    (_ask.qEst ? '<div class="ctl-ans">' + resPill(qa) + (qa && qa.data && qa.data.rows ? '<br>' + qa.data.rows.map(function(r){ return esc(r.name) + ': ' + (r.error ? esc(r.error) : '$' + Number(r.total).toFixed(2)); }).join('<br>') : '') + '</div>' : '') +
+    (_ask.qStart ? '<div class="ctl-ans">' + resPill(resFor(_ask.qStart)) + '</div>' : '') +
+    ((q.log || []).length ? '<div class="ctl-log">' + esc((q.log || []).join('\n')) + '</div>' : '') + '</div>';
+  // single jobs
+  var ja = resFor(_ask.jEst);
+  h += '<div class="ctl-card"><div class="ctl-h">⚙️ One job for one course</div>' +
+    '<select id="j-course" onchange="_ask.jEst=null;renderControl()">' + courseOpts(keep['j-course'] || (_data && _data.id)) + '</select>' +
+    '<select id="j-step" style="margin-top:8px" onchange="_ask.jEst=null;renderControl()">' + JOBS.map(function(j){ return '<option value="' + j[0] + '"' + (keep['j-step'] === j[0] ? ' selected' : '') + '>' + j[1] + '</option>'; }).join('') + '</select>' +
+    '<div class="ctl-row"><button class="btn2" ' + (q.running || L.job ? 'disabled' : '') + ' onclick="ctlJobCost()">1. Show cost</button><button class="btn2 pri" ' + (ja && ja.status === 'done' && !(q.running || L.job) ? '' : 'disabled') + ' onclick="ctlJobRun()">2. Run</button></div>' +
+    (_ask.jEst ? '<div class="ctl-ans">' + resPill(ja) + '</div>' : '') + (_ask.jRun ? '<div class="ctl-ans">' + resPill(resFor(_ask.jRun)) + '</div>' : '') + '</div>';
+  // recent commands
+  var sent = JSON.parse(localStorage.getItem('ccs-sent') || '[]').slice(-8).reverse();
+  if (sent.length) h += '<div class="ctl-card"><div class="ctl-h">🕘 Recent commands</div>' + sent.map(function(x){ return '<div class="ctl-sub" style="padding:4px 0;border-bottom:1px solid var(--border)">' + new Date(x.t).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) + ' · ' + esc(x.label) + '<br>' + resPill(resFor(x.id)) + '</div>'; }).join('') + '</div>';
+  w.innerHTML = h;
+}
+function qIds() { return Array.prototype.filter.call(document.querySelectorAll('.q-tick'), function(x){ return x.checked; }).map(function(x){ return x.value; }); }
+function ctlSend(a, c, args, label) { return sendCmd(a, c, args, label); }
+function ctlQueueCost() { var ids = qIds(); if (!ids.length) { alert('Tick at least one course.'); return; } _ask.qIds = ids.join(); sendCmd('queue.estimate', null, { courseIds: ids }, 'Queue cost (' + ids.length + ' course(s))').then(function(id){ _ask.qEst = id; renderControl(); }); }
+function ctlQueueStart() {
+  var ids = qIds(); if (ids.join() !== _ask.qIds) { alert('The ticked courses changed — press Show cost again.'); return; }
+  var r = resFor(_ask.qEst); if (!confirm('Start the Course Queue for ' + ids.length + ' course(s)?' + (r && r.data ? '\nAbout $' + Number(r.data.total).toFixed(2) + ' in AI costs.' : ''))) return;
+  sendCmd('queue.start', null, { courseIds: ids }, 'Start queue (' + ids.length + ' course(s))').then(function(id){ _ask.qStart = id; renderControl(); });
+}
+function ctlJobCost() { var c = document.getElementById('j-course').value, st = document.getElementById('j-step').value; _ask.jKey = c + '|' + st; sendCmd('job.estimate', c, { step: st }, 'Cost: ' + st).then(function(id){ _ask.jEst = id; renderControl(); }); }
+function ctlJobRun() {
+  var c = document.getElementById('j-course').value, st = document.getElementById('j-step').value;
+  if (c + '|' + st !== _ask.jKey) { alert('The course or job changed — press Show cost again.'); return; }
+  var r = resFor(_ask.jEst), name = (document.getElementById('j-step').selectedOptions[0] || {}).textContent;
+  if (!confirm('Run "' + name + '"?\n' + (r ? r.msg : ''))) return;
+  sendCmd('job.run', c, { step: st }, 'Run: ' + name).then(function(id){ _ask.jRun = id; renderControl(); });
+}
+function ctlSaveCase(cid) {
+  var a = document.getElementById('cs-' + cid).value, b = document.getElementById('cf-' + cid).value;
+  sendCmd('case.save', cid, { caseStudy: a, facts: b }, 'Save case study').then(function(id){ _ask['cs' + cid] = id; renderControl(); });
 }
 
 // ─── HELPERS ────────────────────────────────────────────────────

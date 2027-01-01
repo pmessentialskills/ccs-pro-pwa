@@ -1,4 +1,4 @@
-const CACHE = 'ccs-pro-v2';
+const CACHE = 'ccs-pro-v3';
 const SHELL = ['./index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
